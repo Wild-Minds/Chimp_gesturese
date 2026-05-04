@@ -1,3 +1,5 @@
+##OLD CODE IGNORE and use updated file-name: ChimpGesturese_Rcode_anonym.R
+
 ### Set libraries --------------------------------------
 library(tidyverse)
 library(dplyr)
