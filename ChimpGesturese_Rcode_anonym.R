@@ -19,7 +19,7 @@ source("/Users/XX/detect_sequences_Mac.R")
 source("/Users/XX/aic_c_fac.r")
 
 ### Import dataset
-gest.data.hr <- read.csv(file = "/Users/XX/Gest_dataset_hr_anonym.csv", header = T, sep = ",")
+gest.data.hr <- read.csv(file = "/Users/XX/Gest_dataset_hr_anonym_updated.csv", header = T, sep = ",")
 
 
 ########### INFERENCE #############
@@ -73,9 +73,9 @@ ph_PAUmodel_rcpage
 # Export coefficients
 write.table(x=coef_PAUmodel, file="/Users/XX/Coef_PAUmodel.csv", row.names=T,
             col.names=T, sep="\t")
-write.table(x=tests1, file="/Users/XX/Coef_PAUmodel_drop.csv", row.names=T,
+write.table(x=testsPAUmodel, file="/Users/XX/Coef_PAUmodel_drop.csv", row.names=T,
             col.names=T, sep="\t")
-write.table(x=ph_M1_rcpage, file="/Users/XX/PH_PAUModel.csv", row.names=T,
+write.table(x=ph_PAUmodel_rcpage, file="/Users/XX/PH_PAUModel.csv", row.names=T,
             col.names=T, sep="\t")
 
 ## Full-null model comparison
@@ -100,12 +100,9 @@ boot.bin_PAUmodel=boot.glmm.pred(model.res=full_PAUmodel, excl.warnings=F,
 ci_PAUmodel <- round(boot.bin_PAUmodel$ci.estimates,3)
 
 
-write.table(x=ci_PAUmodel, file="/Users/XX/ConfInt_Model1.csv", row.names=T,
-            col.names=T, sep="\t")
-
 # plot confidence intervals 
 m.stab.plot(boot.bin_m1$ci.estimates)
-write.table(x=ci_M1, file="/Users/XX/CI_Model1.csv", row.names=T,
+write.table(x=ci_PAUmodel, file="/Users/XX/CI_PAUmodel.csv", row.names=T,
             col.names=T, sep="\t")
 
 names(gest.data)
@@ -197,7 +194,7 @@ as.data.frame(anova(null_HRmodel, full_HRmodel, test="Chisq"))
 
 ## Confidence intervals 
 # source("boot_glmm.r") - 
-boot.bin_HRmodel=boot.glmm.pred(model.res=full_M2, excl.warnings=F,
+boot.bin_HRmodel=boot.glmm.pred(model.res=full_HRmodel, excl.warnings=F,
                            para=F)
 # extract CI values
 ci_HRmodel <- round(boot.bin_HRmodel$ci.estimates,3)
@@ -296,3 +293,160 @@ ciRateModel <- round(boot.binRateModel$ci.estimates,3)
 write.table(x=ciRateModel, file="/Users/XX/ci_RateModel.csv", row.names=T,
             col.names=T, sep="\t")
 
+
+#### Extra Analyses ####
+
+### PAU_model_GT (controlling for Gesture type)
+
+contr = lmerControl(optimizer = "bobyqa",
+                    optCtrl = list(maxfun = 2e5))
+
+
+## Create full model 
+full_PAUmodel_GT= lmer(
+  log.Ga_duration~z.Sgn_age+ Sgn_sex + Rcp_age_cat + Rcp_sex + Kinship + Social_unit+	
+    (1|Signaller)+ 
+    (1|Recipient)+
+    (1|Goal_lumped)+
+    (1|Gesture_record),
+  data=gest.data.hr,  			  
+  REML=F) 
+
+## Extract coefficients 
+coef_PAUmodel_GT <- round(summary(full_PAUmodel_GT)$coefficients,3)
+coef_PAUmodel_GT
+
+# Get more reliable p-values using drop1
+testsPAUmodel_GT=as.data.frame(drop1(full_PAUmodel_GT,test="Chisq"))
+testsPAUmodel_GT=round(testsPAUmodel_GT,3)
+
+# Export coefficients
+write.table(x=coef_PAUmodel_GT, file="/Users/XX/Coef_PAUmodelGT.csv", row.names=T,
+            col.names=T, sep="\t")
+write.table(x=testsPAUmodel_GT, file="/Users/XX/Coef_PAUmodelGT_drop.csv", row.names=T,
+            col.names=T, sep="\t")
+
+
+## Full-null model comparison
+# Create null model 
+null_PAUmodel_GT= lmer(
+  log.Ga_duration~z.Sgn_age+ Sgn_sex + Rcp_sex + Kinship + Social_unit+	
+    (1|Signaller)+ 
+    (1|Recipient)+
+    (1|Goal_lumped)+
+    (1|Gesture_record),
+  data=gest.data.hr,  			  
+  REML=F) 
+
+# Comparing full and null model
+as.data.frame(anova(null_PAUmodel_GT, full_PAUmodel_GT, test="Chisq")) 
+
+
+## Confidence intervals
+# source("boot_glmm.r") - 
+boot.bin_PAUmodel_GT=boot.glmm.pred(model.res=full_PAUmodel_GT, excl.warnings=F,
+                                 para=F)
+# extract CI values
+ci_PAUmodel_GT <- round(boot.bin_PAUmodel$ci.estimates,3)
+
+
+write.table(x=ci_PAUmodel_GT, file="/Users/XX/ConfInt_ModelGT.csv", row.names=T,
+            col.names=T, sep="\t")
+
+# plot confidence intervals 
+m.stab.plot(boot.bin_m1$ci.estimates)
+write.table(x=ci_PAUmodel_GT, file="/Users/XX/CI_ModelGT.csv", row.names=T,
+            col.names=T, sep="\t")
+
+### HR_Model_GT (controlling for Gesture Type)
+
+## Create full model 
+full_HRmodel= lmer(
+  log.Hr_duration~z.Sgn_age+ Sgn_sex + Rcp_age_cat + Rcp_sex + Kinship + Social_unit+	
+    (1|Signaller)+ 
+    (1|Recipient)+
+    (1|Goal_lumped)+
+    (1|Gesture_record),
+  data=hr.data,  			  
+  REML=F) 
+
+## Extract coefficients 
+coef_HRmodel_GT <- round(summary(full_HRmodel_GT)$coefficients,3)
+coef_HRmodel_GT
+
+# Get more reliable p-values using drop1
+testsHRmodel_GT =as.data.frame(drop1(full_HRmodel_GT,test="Chisq"))
+testsHRmodel_GT=round(testsHRmodel_GT,3)
+      
+
+# Export coefficients
+write.table(x=coef_HRmodel_GT, file="/Users/XX/Coef_HRmodelGT.csv", row.names=T,
+            col.names=T, sep="\t")
+write.table(x=testsHRmodel_GT, file="/Users/XX/Coef_HRmodelGT_drop.csv", row.names=T,
+            col.names=T, sep="\t")
+
+
+## Full-null model comparison
+# Create null model 
+null_HRmodel_GT= lmer(
+  log.Hr_duration~z.Sgn_age+ Sgn_sex + Rcp_sex + Kinship + Social_unit+	
+    (1|Signaller)+ 
+    (1|Recipient)+
+    (1|Goal_lumped)+
+    (1|Gesture_record),
+  data=hr.data,  			  
+  REML=F) 
+
+# Comparing full and null model 
+as.data.frame(anova(null_HRmodel_GT, full_HRmodel_GT, test="Chisq")) 
+
+## Confidence intervals 
+# source("boot_glmm.r") - 
+boot.bin_HRmodel_GT=boot.glmm.pred(model.res=full_HRmodel_GT, excl.warnings=F,
+                                para=F)
+# extract CI values
+ci_HRmodel_GT <- round(boot.bin_HRmodel_GT$ci.estimates,3)
+
+# plot confidence intervals - 
+m.stab.plot(boot.bin_HRmodel_GT$ci.estimates)
+write.table(x=ci_HRmodel_GT, file="/Users/XX/CI_HRmodelGT.csv", row.names=T,
+            col.names=T, sep="\t")
+
+### MAU model ###
+# Full model 
+full_MAUmodel= lmer(
+  log.Mau_duration~z.Sgn_age+ Sgn_sex + Rcp_age_cat + Rcp_sex + Kinship + Social_unit+	
+    (1|Signaller)+ 
+    (1|Recipient)+
+    (1|Goal_lumped),
+  data=gest.data.hr,  			  
+  REML=F) 
+
+coef_MAUmodel <- round(summary(full_MAUmodel)$coefficients,3)
+coef_MAU
+
+write.table(x=coef_MAU, file="/Users/XX/Coef_MAUmodel.csv", row.names=T,
+            col.names=T, sep="\t")
+
+null_MAUmodel= lmer(
+  log.Mau_duration~z.Sgn_age+ Sgn_sex + Rcp_sex + Kinship + Social_unit+	
+    (1|Signaller)+ 
+    (1|Recipient)+
+    (1|Goal_lumped),
+  data=gest.data.hr,  			  
+  REML=F) 
+
+## Comparing full and null model 
+as.data.frame(anova(null_MAUmodel, full_MAUmodel, test="Chisq")) 
+
+## Confidence intervals 
+# source("boot_glmm.r") - 
+boot.bin_MAUmodel=boot.glmm.pred(model.res=full_MAUmodel, excl.warnings=F,
+                            para=F)
+# extract CI values
+ci_MAUmodel <- round(boot.bin_MAUmodel$ci.estimates,3)
+
+# plot confidence intervals - it's ok
+m.stab.plot(boot.bin_MAU$ci.estimates)
+write.table(x=ci_MAU, file="/Users/XX/CI_MAUmodel.csv", row.names=T,
+            col.names=T, sep="\t")
